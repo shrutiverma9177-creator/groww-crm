@@ -32,7 +32,7 @@ const db = {
     { id: 1, type: 'Text', name: 'Welcome Message', content: 'Hello, welcome! How can I help you?', createdAt: '2026-12-01 10:00:00' },
   ],
   massTasks: [],
-  notices: [{ title: 'System Notice', content: 'Welcome to Rocket Customer Service System (local replica).' }],
+  notices: [{ title: 'System Notice', content: 'Welcome to Groww Group Customer Service System.' }],
   nextId: { group: 2, build: 1, invite: 1 }
 };
 
@@ -204,4 +204,4 @@ app.get('/prod-api1/wa/group/inviteList', auth, (req,res)=> res.json({code:200, 
 app.use((req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
 const port = process.env.PORT || 3210;
-app.listen(port, () => console.log(`Rocket CS replica running at http://localhost:${port}`));
+app.listen(port, () => console.log(`Groww Group CRM running at http://localhost:${port}`));

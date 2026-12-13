@@ -1,4 +1,4 @@
-# Rocket Customer Service System (Replica)
+# Groww Group Customer Service System
 
 Same-to-same UI replica (English) with a real WhatsApp Web gateway integration (Baileys) for group creation.
 

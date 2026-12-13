@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: rocket-cs-replica
+    name: groww-crm
     env: node
     plan: free
     buildCommand: npm install

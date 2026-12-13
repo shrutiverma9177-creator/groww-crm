@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Customer Service Management System</title>
+  <title>Groww Group Customer Service System</title>
   <style>
     :root{
       --primary:#409EFF; --primary-dark:#2f8df5; --bg:#f3f5f9; --sidebar:#304156; --sidebar2:#263445;
@@ -138,11 +138,11 @@
             <path d="M64 108l2 3 5-5" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
           </svg>
         </div>
-        <h1>Rocket Customer Service System</h1>
+        <h1>Groww Group Customer Service System</h1>
         <p>WhatsApp multi-account support · Broadcast · Automation · Group management</p>
       </div>
       <div class="login-right">
-        <div class="login-title"><span class="logo-dot">🚀</span> Rocket Customer Service</div>
+        <div class="login-title"><span class="logo-dot">📈</span> Groww Group Customer Service</div>
         <div class="form-item">
           <div class="input-wrap">
             <span class="icon">👤</span>
@@ -172,7 +172,7 @@
         </div>
         <button class="btn-primary" id="loginBtn" onclick="doLogin()">Log In</button>
         <div class="login-tip" id="loginTip"></div>
-        <div class="login-footer">© 2026 Rocket Customer Service System</div>
+        <div class="login-footer">© 2026 Groww Group Customer Service System</div>
       </div>
     </div>
   </div>
@@ -180,7 +180,7 @@
   <!-- APP -->
   <div id="app" class="app hidden">
     <aside class="sidebar">
-      <div class="logo"><span class="logo-badge">🚀</span><span>Rocket CS</span></div>
+      <div class="logo"><span class="logo-badge">📈</span><span>Groww Group</span></div>
       <div id="menu"></div>
     </aside>
     <main class="main">
@@ -352,7 +352,7 @@ async function renderDashboard(page){
     api('/prod-api1/system/account/list'), api('/prod-api1/wa/group/list'), api('/prod-api1/fans/list'), api('/prod-api1/mass/list')
   ]);
   page.innerHTML = `
-    <div class="page-title"><span>Dashboard</span><span class="muted" style="font-size:13px;font-weight:400">Welcome to Rocket Customer Service System (same-to-same replica demo)</span></div>
+    <div class="page-title"><span>Dashboard</span><span class="muted" style="font-size:13px;font-weight:400">Welcome to Groww Group Customer Service System</span></div>
     <div class="cards">
       <div class="card"><div class="label">WhatsApp Accounts</div><div class="num">${(a.rows||[]).length}</div></div>
       <div class="card"><div class="label">Groups</div><div class="num">${(g.rows||[]).length}</div></div>

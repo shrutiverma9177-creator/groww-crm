@@ -64,7 +64,7 @@ export class WhatsAppGateway {
         version,
         auth: state,
         logger,
-        browser: ['RocketCS', 'Chrome', '1.0.0'],
+        browser: ['GrowwGroup', 'Chrome', '1.0.0'],
         syncFullHistory: false,
         markOnlineOnConnect: false,
       });
