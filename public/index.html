@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Service Management System</title>
+  <style>
+    :root{
+      --primary:#409EFF; --primary-dark:#2f8df5; --bg:#f3f5f9; --sidebar:#304156; --sidebar2:#263445;
+      --text:#303133; --muted:#909399; --line:#e6e8eb; --white:#fff; --ok:#67C23A; --bad:#F56C6C;
+    }
+    *{box-sizing:border-box} body{margin:0;font-family:"Helvetica Neue",Helvetica,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",Arial,sans-serif;color:var(--text);background:var(--bg);}
+    button,input,select,textarea{font:inherit}
+    .hidden{display:none !important}
+
+    /* LOGIN */
+    .login-page{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#eef3f8 url('loginBack.png') center/cover no-repeat;position:relative;}
+    .login-page::before{content:"";position:absolute;inset:0;background:rgba(255,255,255,.25);}
+    .login-card{position:relative;width:980px;max-width:calc(100vw - 40px);min-height:520px;background:#fff;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.12);display:flex;overflow:hidden;}
+    .login-left{flex:1.1;background:linear-gradient(135deg,#eaf5ff 0%,#f7fbff 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;border-right:1px solid #f0f0f0;}
+    .login-left .brand-illus{width:78%;max-width:420px;aspect-ratio:4/3;background:
+      radial-gradient(circle at 70% 30%, #cfe8ff 0 70px, transparent 71px),
+      radial-gradient(circle at 30% 70%, #dff1ff 0 90px, transparent 91px);
+      border-radius:16px;display:flex;align-items:center;justify-content:center;position:relative;}
+    .login-left .brand-illus .bubble{position:absolute;background:#fff;border:1px solid #d9ecff;color:#409EFF;padding:10px 14px;border-radius:10px;box-shadow:0 6px 16px rgba(64,158,255,.12);font-weight:600;}
+    .bubble.b1{top:18%;left:10%} .bubble.b2{bottom:18%;right:8%}
+    .login-left h1{margin:28px 0 8px;font-size:34px;color:#2c3e50;letter-spacing:1px;text-align:center}
+    .login-left p{margin:0;color:#7a8a99;font-size:14px;text-align:center}
+    .login-right{flex:0.9;padding:56px 56px 40px;display:flex;flex-direction:column;justify-content:center;}
+    .login-title{font-size:28px;font-weight:700;color:#2f6fd6;margin:0 0 28px;display:flex;align-items:center;gap:10px}
+    .login-title .logo-dot{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,#4aa3ff,#2f7de1);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:18px}
+    .form-item{margin-bottom:18px;}
+    .input-wrap{position:relative;}
+    .input-wrap .icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#a8b3c2;font-size:15px}
+    .input-wrap input{width:100%;height:50px;border:1px solid #dcdfe6;border-radius:4px;padding:0 14px 0 40px;outline:none;transition:.2s;background:#fff;font-size:14px;}
+    .input-wrap input:focus{border-color:var(--primary);box-shadow:0 0 0 2px rgba(64,158,255,.1)}
+    .captcha-row{display:flex;gap:12px;align-items:center;}
+    .captcha-row .input-wrap{flex:1}
+    .captcha-img{width:120px;height:50px;border:1px solid #e6e8eb;border-radius:4px;cursor:pointer;overflow:hidden;background:#f7f7f7;display:flex;align-items:center;justify-content:center;}
+    .captcha-img img,.captcha-img svg{width:100%;height:100%;display:block}
+    .login-row{display:flex;align-items:center;justify-content:space-between;margin:4px 0 20px;color:#666;font-size:13px;}
+    .login-row label{display:flex;align-items:center;gap:8px;cursor:pointer}
+    .btn-primary{width:100%;height:44px;border:0;border-radius:4px;background:var(--primary);color:#fff;font-size:16px;font-weight:600;cursor:pointer;}
+    .btn-primary:hover{background:var(--primary-dark)}
+    .btn-primary:disabled{opacity:.7;cursor:not-allowed}
+    .login-tip{margin-top:14px;color:#f56c6c;font-size:13px;min-height:20px}
+    .login-footer{margin-top:24px;color:#a0a8b2;font-size:12px;text-align:center}
+
+    /* APP LAYOUT */
+    .app{height:100vh;display:flex;overflow:hidden;}
+    .sidebar{width:230px;background:var(--sidebar);color:#bfcbd9;display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;overflow-x:hidden;}
+    .sidebar .logo{height:56px;display:flex;align-items:center;padding:0 18px;color:#fff;font-size:18px;font-weight:700;border-bottom:1px solid rgba(255,255,255,.06);gap:10px;position:sticky;top:0;background:var(--sidebar);z-index:2}
+    .logo-badge{width:28px;height:28px;border-radius:6px;background:linear-gradient(135deg,#5eb2ff,#2f7de1);display:inline-flex;align-items:center;justify-content:center;font-size:14px}
+    .menu-group{border-bottom:1px solid rgba(255,255,255,.03)}
+    .menu-title{padding:14px 18px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:14px;user-select:none;}
+    .menu-title:hover,.menu-title.active{color:#fff;background:#263445;}
+    .menu-title .left{display:flex;align-items:center;gap:10px}
+    .menu-title .arrow{font-size:12px;transition:.2s;color:#8fa1b3}
+    .menu-group.open .menu-title .arrow{transform:rotate(90deg)}
+    .submenu{display:none;background:#1f2d3d;padding:4px 0;}
+    .menu-group.open .submenu{display:block}
+    .submenu-item{padding:11px 18px 11px 46px;font-size:13px;cursor:pointer;color:#bfcbd9;}
+    .submenu-item:hover{color:var(--primary)}
+    .submenu-item.active{color:var(--primary);background:#001528;}
+    .main{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden;}
+    .topbar{height:56px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 18px;flex-shrink:0;}
+    .topbar .left{display:flex;align-items:center;gap:14px;color:#5a5e66;font-size:14px}
+    .hamburger{font-size:20px;color:#666;cursor:pointer}
+    .breadcrumb{color:#666} .breadcrumb b{color:#303133}
+    .topbar .right{display:flex;align-items:center;gap:16px;font-size:13px;color:#666}
+    .avatar{width:30px;height:30px;border-radius:50%;background:#d8ecff;color:#409EFF;display:flex;align-items:center;justify-content:center;font-weight:700}
+    .tags{height:36px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 12px;gap:8px;overflow-x:auto;flex-shrink:0;}
+    .tag{padding:4px 10px;border:1px solid #d8dce5;border-radius:2px;font-size:12px;color:#666;background:#fff;white-space:nowrap;cursor:pointer}
+    .tag.active{background:#42b983;color:#fff;border-color:#42b983}
+    .content{flex:1;overflow:auto;padding:16px;}
+    .page{background:#fff;border-radius:4px;padding:18px;min-height:calc(100vh - 140px);box-shadow:0 1px 2px rgba(0,0,0,.03)}
+    .page-title{font-size:18px;font-weight:700;margin:0 0 16px;color:#303133;display:flex;align-items:center;justify-content:space-between}
+    .toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;align-items:center}
+    .toolbar input,.toolbar select{height:34px;border:1px solid #dcdfe6;border-radius:4px;padding:0 10px;outline:none;min-width:160px}
+    .toolbar input:focus,.toolbar select:focus{border-color:var(--primary)}
+    .btn{height:34px;padding:0 14px;border-radius:4px;border:1px solid #dcdfe6;background:#fff;color:#606266;cursor:pointer;font-size:13px;}
+    .btn:hover{color:var(--primary);border-color:#c6e2ff;background:#ecf5ff}
+    .btn.p{background:var(--primary);color:#fff;border-color:var(--primary)} .btn.p:hover{background:#66b1ff}
+    .btn.s{background:#67C23A;color:#fff;border-color:#67C23A} .btn.s:hover{background:#85ce61}
+    .btn.d{background:#F56C6C;color:#fff;border-color:#F56C6C}
+    .btn.sm{height:28px;padding:0 10px;font-size:12px}
+    table{width:100%;border-collapse:collapse;font-size:13px;}
+    th,td{padding:12px 10px;border-bottom:1px solid #ebeef5;text-align:left;vertical-align:middle;}
+    th{background:#f8f8f9;color:#606266;font-weight:600;}
+    tr:hover td{background:#fafcff}
+    .status{display:inline-block;padding:2px 10px;border-radius:10px;font-size:12px;}
+    .status.on{background:#f0f9eb;color:#67C23A} .status.off{background:#fef0f0;color:#F56C6C} .status.mid{background:#f4f4f5;color:#909399}
+    .muted{color:#909399}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .panel{border:1px solid #ebeef5;border-radius:6px;padding:16px;}
+    .panel h3{margin:0 0 14px;font-size:15px}
+    .form-grid{display:grid;grid-template-columns:140px 1fr;gap:12px 14px;align-items:center;}
+    .form-grid label{color:#606266;font-size:13px}
+    .form-grid input,.form-grid select,.form-grid textarea{width:100%;min-height:36px;border:1px solid #dcdfe6;border-radius:4px;padding:8px 10px;outline:none;}
+    .form-grid textarea{min-height:110px;resize:vertical}
+    .form-grid input:focus,.form-grid select:focus,.form-grid textarea:focus{border-color:var(--primary)}
+    .form-actions{margin-top:16px;display:flex;gap:10px;padding-left:154px}
+    .hint{font-size:12px;color:#909399;line-height:1.6;margin-top:6px}
+    .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+    .card{background:linear-gradient(135deg,#f7fbff,#fff);border:1px solid #eaf1f8;border-radius:8px;padding:18px;}
+    .card .num{font-size:28px;font-weight:700;color:#2f6fd6;margin-top:8px}
+    .card .label{color:#7a8794;font-size:13px}
+    .modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:50}
+    .modal{width:560px;max-width:calc(100vw - 32px);background:#fff;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.2);overflow:hidden}
+    .modal .hd{padding:14px 18px;border-bottom:1px solid #eee;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+    .modal .bd{padding:18px}
+    .modal .ft{padding:12px 18px;border-top:1px solid #eee;display:flex;justify-content:flex-end;gap:10px}
+    .close{cursor:pointer;color:#999;font-size:18px}
+    .toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:#f0f9eb;color:#67C23A;border:1px solid #e1f3d8;padding:10px 18px;border-radius:4px;z-index:100;box-shadow:0 4px 12px rgba(0,0,0,.08);font-size:14px}
+    .toast.err{background:#fef0f0;color:#F56C6C;border-color:#fde2e2}
+    .link{color:var(--primary);cursor:pointer;text-decoration:none}
+    @media (max-width: 1000px){ .login-left{display:none} .login-card{width:520px} .grid2{grid-template-columns:1fr} .cards{grid-template-columns:repeat(2,1fr)} }
+    @media (max-width: 700px){ .sidebar{display:none} .cards{grid-template-columns:1fr 1fr} .form-grid{grid-template-columns:1fr} .form-actions{padding-left:0} }
+  </style>
+</head>
+<body>
+  <!-- LOGIN PAGE -->
+  <div id="loginPage" class="login-page">
+    <div class="login-card">
+      <div class="login-left">
+        <div class="brand-illus">
+          <div class="bubble b1">WhatsApp Support</div>
+          <div class="bubble b2">Multi-account · Broadcast · Groups</div>
+          <svg width="220" height="180" viewBox="0 0 220 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="30" y="20" width="160" height="120" rx="12" fill="white" stroke="#cfe3f7"/>
+            <rect x="45" y="40" width="60" height="8" rx="4" fill="#d9ecff"/>
+            <rect x="45" y="58" width="90" height="8" rx="4" fill="#eef5fc"/>
+            <rect x="45" y="76" width="75" height="8" rx="4" fill="#eef5fc"/>
+            <rect x="120" y="98" width="55" height="28" rx="14" fill="#409EFF"/>
+            <circle cx="150" cy="112" r="2.5" fill="white"/><circle cx="158" cy="112" r="2.5" fill="white"/><circle cx="166" cy="112" r="2.5" fill="white"/>
+            <circle cx="68" cy="112" r="22" fill="#eaf6ff" stroke="#b7d9fb"/>
+            <path d="M68 100c-7 0-12 5-12 11 0 2 .5 4 1.5 6L56 124l7-1.8c1.5.8 3.2 1.2 5 1.2 7 0 12-5 12-11s-5-12.4-12-12.4z" fill="#67C23A"/>
+            <path d="M64 108l2 3 5-5" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h1>Rocket Customer Service System</h1>
+        <p>WhatsApp multi-account support · Broadcast · Automation · Group management</p>
+      </div>
+      <div class="login-right">
+        <div class="login-title"><span class="logo-dot">🚀</span> Rocket Customer Service</div>
+        <div class="form-item">
+          <div class="input-wrap">
+            <span class="icon">👤</span>
+            <input id="username" placeholder="Account" value="PKM0020" autocomplete="username" />
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="input-wrap">
+            <span class="icon">🔒</span>
+            <input id="password" type="password" placeholder="Password" value="aa112233" autocomplete="current-password" />
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="captcha-row">
+            <div class="input-wrap">
+              <span class="icon">🛡️</span>
+              <input id="captcha" placeholder="Verification code" maxlength="8" />
+            </div>
+            <div class="captcha-img" id="captchaImg" title="Click to refresh" onclick="loadCaptcha()">
+              <span class="muted" style="font-size:12px">Loading...</span>
+            </div>
+          </div>
+        </div>
+        <div class="login-row">
+          <label><input type="checkbox" id="remember" checked /> Remember password</label>
+          <span class="muted">v2026</span>
+        </div>
+        <button class="btn-primary" id="loginBtn" onclick="doLogin()">Log In</button>
+        <div class="login-tip" id="loginTip"></div>
+        <div class="login-footer">© 2026 Rocket Customer Service System</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div id="app" class="app hidden">
+    <aside class="sidebar">
+      <div class="logo"><span class="logo-badge">🚀</span><span>Rocket CS</span></div>
+      <div id="menu"></div>
+    </aside>
+    <main class="main">
+      <div class="topbar">
+        <div class="left">
+          <span class="hamburger">☰</span>
+          <div class="breadcrumb">Home / <b id="breadcrumb">Dashboard</b></div>
+        </div>
+        <div class="right">
+          <span class="muted" id="clock"></span>
+          <span class="avatar">A</span>
+          <span id="topUser">PKM0020</span>
+          <a class="link" onclick="logout()">Log out</a>
+        </div>
+      </div>
+      <div class="tags"><span class="tag active" id="activeTag">Dashboard</span></div>
+      <div class="content">
+        <div class="page" id="page"></div>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+<script>
+const API = '';
+let token = localStorage.getItem('rk_token') || '';
+let currentCaptchaUuid = '';
+let currentPage = 'dashboard';
+
+const menuConfig = [
+  { title:'Home', icon:'🏠', items:[{id:'dashboard', name:'Dashboard'}] },
+  { title:'Account Management', icon:'👥', items:[
+    {id:'accountList', name:'Account List'},{id:'accountGroup', name:'Account Groups'},{id:'accountImport', name:'Import Accounts'},
+    {id:'fanInherit', name:'Fan Inheritance'},{id:'accountWarehouse', name:'Account Warehouse'},{id:'diversionLink', name:'Diversion Link'}
+  ]},
+  { title:'Fan Management', icon:'📇', items:[{id:'fanList', name:'Fan List'},{id:'tagList', name:'Tag List'}]},
+  { title:'Customer Service', icon:'🎧', items:[{id:'kfList', name:'Agent List'},{id:'kfStats', name:'Agent Statistics'},{id:'kfWorkbench', name:'Agent Workbench'}]},
+  { title:'Mass Messaging', icon:'📣', items:[{id:'massFan', name:'Fan Mass Send'},{id:'massGroup', name:'Group Mass Send'},{id:'massBlast', name:'Blast Mass Send'},{id:'massPool', name:'Number Pool'}]},
+  { title:'Materials', icon:'🗂️', items:[{id:'materialMsg', name:'Message Materials'},{id:'materialNick', name:'Nickname Materials'},{id:'materialAvatar', name:'Avatar Materials'}]},
+  { title:'Account Warming', icon:'🌱', items:[{id:'nurtureList', name:'Warming List'},{id:'nurtureTask', name:'Warming Tasks'}]},
+  { title:'Group Management', icon:'💬', items:[
+    {id:'groupList', name:'Group List', badge:'Core'},
+    {id:'groupCreate', name:'Batch Create Groups', badge:'Core'},
+    {id:'groupPull', name:'Add Members to Group'},
+    {id:'groupBuildList', name:'Group Creation Tasks'},
+    {id:'groupScan', name:'Join via QR Code'},
+    {id:'groupInvite', name:'Invite Management'}
+  ]},
+  { title:'Auto Reply', icon:'🤖', items:[{id:'autoReply', name:'Auto-reply Settings'},{id:'autoReplyManage', name:'Auto-reply Management'}]},
+  { title:'Settings', icon:'⚙️', items:[{id:'waConnection', name:'WhatsApp Connection', badge:'Core'},{id:'ipManage', name:'IP Management'},{id:'apiManage', name:'API Interface'},{id:'msgControl', name:'Message Sending Control'}]},
+];
+
+function toast(msg, err=false){
+  const t=document.getElementById('toast'); t.textContent=msg; t.className='toast'+(err?' err':''); t.classList.remove('hidden');
+  clearTimeout(window.__toast); window.__toast=setTimeout(()=>t.classList.add('hidden'), 2400);
+}
+
+async function api(path, opts={}){
+  const res = await fetch(API+path, { ...opts, headers: { 'Content-Type':'application/json', ...(token?{Authorization:'Bearer '+token}:{}), ...(opts.headers||{}) } });
+  const data = await res.json().catch(()=>({code:500,msg:'Failed to parse response'}));
+  return data;
+}
+
+async function loadCaptcha(){
+  const box = document.getElementById('captchaImg');
+  box.innerHTML = '<span class="muted" style="font-size:12px">Loading...</span>';
+  try{
+    const d = await api('/prod-api1/captchaImage');
+    if(d.code===200){
+      currentCaptchaUuid = d.uuid;
+      box.innerHTML = `<img src="${d.img}" alt="captcha" />`;
+      if(d._demoCode) window.__demoCode = d._demoCode; // demo convenience
+    } else {
+      box.innerHTML = '<span style="color:#f56c6c;font-size:12px">Failed</span>';
+    }
+  }catch(e){ box.innerHTML = '<span style="color:#f56c6c;font-size:12px">Failed</span>'; }
+}
+
+async function doLogin(){
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const code = document.getElementById('captcha').value.trim() || window.__demoCode || '';
+  const tip = document.getElementById('loginTip');
+  const btn = document.getElementById('loginBtn');
+  tip.textContent = '';
+  if(!username || !password){ tip.textContent='Please enter your account and password'; return; }
+  if(!code){ tip.textContent='Please enter the verification code'; return; }
+  btn.disabled=true; btn.textContent='Logging in...';
+  try{
+    const d = await api('/prod-api1/login', {method:'POST', body: JSON.stringify({username,password,code,uuid:currentCaptchaUuid,googleAuthCode:'',msAuthCode:'',loginKey:''})});
+    if(d.code===200 && d.token){
+      token = d.token; localStorage.setItem('rk_token', token); localStorage.setItem('rk_user', username);
+      if(document.getElementById('remember').checked){ localStorage.setItem('rk_saved_user', username); localStorage.setItem('rk_saved_pass', password); }
+      showApp();
+    } else {
+      tip.textContent = d.msg || 'Login failed';
+      loadCaptcha();
+    }
+  }catch(e){ tip.textContent='Network error. Make sure the local server is running.'; }
+  finally{ btn.disabled=false; btn.textContent='Log In'; }
+}
+
+function logout(){ token=''; localStorage.removeItem('rk_token'); location.reload(); }
+
+function showApp(){
+  document.getElementById('loginPage').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  document.getElementById('topUser').textContent = localStorage.getItem('rk_user') || 'PKM0020';
+  renderMenu();
+  openPage('dashboard');
+  tick(); setInterval(tick, 1000);
+}
+function tick(){ const d=new Date(); document.getElementById('clock').textContent = d.toLocaleString('sv-SE'); }
+
+function renderMenu(){
+  const el = document.getElementById('menu');
+  el.innerHTML = menuConfig.map((g,gi)=>`
+    <div class="menu-group ${gi===0||g.title==='Group Management'?'open':''}" data-group="${gi}">
+      <div class="menu-title" onclick="toggleGroup(${gi})">
+        <div class="left"><span>${g.icon}</span><span>${g.title}</span></div>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="submenu">
+        ${g.items.map(it=>`<div class="submenu-item" id="mi-${it.id}" onclick="openPage('${it.id}')">${it.name}${it.badge?` <span style="color:#67C23A;font-size:11px">●</span>`:''}</div>`).join('')}
+      </div>
+    </div>`).join('');
+}
+function toggleGroup(i){ document.querySelector(`[data-group="${i}"]`).classList.toggle('open'); }
+function setActiveMenu(id){
+  document.querySelectorAll('.submenu-item').forEach(x=>x.classList.remove('active'));
+  const el=document.getElementById('mi-'+id); if(el){ el.classList.add('active');
+    const g=el.closest('.menu-group'); if(g) g.classList.add('open');
+  }
+}
+function findMenuName(id){
+  for(const g of menuConfig) for(const it of g.items) if(it.id===id) return {group:g.title, name:it.name};
+  return {group:'Home', name:id};
+}
+
+async function openPage(id){
+  currentPage=id; setActiveMenu(id);
+  const info=findMenuName(id);
+  document.getElementById('breadcrumb').textContent = info.group + ' / ' + info.name;
+  document.getElementById('activeTag').textContent = info.name;
+  const page=document.getElementById('page');
+  const renderers = {
+    dashboard: renderDashboard,
+    accountList: renderAccounts,
+    fanList: renderFans,
+    kfList: renderKf,
+    materialMsg: renderMaterials,
+    massFan: renderMass,
+    groupList: renderGroupList,
+    groupCreate: renderGroupCreate,
+    groupPull: renderGroupPull,
+    groupBuildList: renderBuildList,
+    groupInvite: renderInviteList,
+    waConnection: renderWaConnection,
+  };
+  const fn = renderers[id] || renderGeneric;
+  await fn(page, id, info);
+}
+
+function esc(s){ return String(s??'').replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+
+async function renderDashboard(page){
+  const [a,g,f,m] = await Promise.all([
+    api('/prod-api1/system/account/list'), api('/prod-api1/wa/group/list'), api('/prod-api1/fans/list'), api('/prod-api1/mass/list')
+  ]);
+  page.innerHTML = `
+    <div class="page-title"><span>Dashboard</span><span class="muted" style="font-size:13px;font-weight:400">Welcome to Rocket Customer Service System (same-to-same replica demo)</span></div>
+    <div class="cards">
+      <div class="card"><div class="label">WhatsApp Accounts</div><div class="num">${(a.rows||[]).length}</div></div>
+      <div class="card"><div class="label">Groups</div><div class="num">${(g.rows||[]).length}</div></div>
+      <div class="card"><div class="label">Fans</div><div class="num">${(f.rows||[]).length}</div></div>
+      <div class="card"><div class="label">Mass Tasks</div><div class="num">${(m.rows||[]).length}</div></div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <h3>Quick Actions</h3>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn p" onclick="openPage('groupCreate')">+ Batch Create Groups</button>
+          <button class="btn s" onclick="openPage('groupList')">Group List</button>
+          <button class="btn" onclick="openPage('groupPull')">Add Members to Group</button>
+          <button class="btn" onclick="openPage('accountList')">Account List</button>
+          <button class="btn" onclick="openPage('massFan')">Fan Mass Send</button>
+        </div>
+        <div class="hint" style="margin-top:14px">This replica mirrors the original system structure: Account Management / Fan Management / Customer Service / Mass Messaging / Materials / Account Warming / <b>Group Management (incl. batch group creation)</b> / Auto Reply / Settings. Group creation is wired to local backend APIs and can be connected to a real WhatsApp gateway.</div>
+      </div>
+      <div class="panel">
+        <h3>Recent Groups</h3>
+        <table>
+          <thead><tr><th>Group Name</th><th>Owner Account</th><th>Members</th><th>Status</th></tr></thead>
+          <tbody>${(g.rows||[]).slice(0,5).map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.owner)}</td><td>${r.members}</td><td><span class="status on">${esc(r.status)}</span></td></tr>`).join('') || '<tr><td colspan="4" class="muted">No data</td></tr>'}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+async function renderAccounts(page){
+  const d = await api('/prod-api1/system/account/list');
+  const rows = d.rows||[];
+  page.innerHTML = `
+    <div class="page-title"><span>Account List</span><button class="btn p" onclick="toast('Demo: connect a real WS account gateway to import accounts')">+ Import Account</button></div>
+    <div class="toolbar"><input placeholder="Account / Nickname" /><select><option>All Status</option><option>Online</option><option>Offline</option></select><button class="btn p">Search</button><button class="btn">Reset</button></div>
+    <table><thead><tr><th>ID</th><th>Account</th><th>Nickname</th><th>Group</th><th>Type</th><th>IP</th><th>Port</th><th>Status</th><th>Remark</th></tr></thead>
+    <tbody>${rows.map(r=>`<tr><td>${r.id}</td><td>${esc(r.account)}</td><td>${esc(r.nickname)}</td><td>${esc(r.group)}</td><td>${esc(r.type)}</td><td>${esc(r.ip)}</td><td>${esc(r.port)}</td><td><span class="status ${r.status==='Online'?'on':'off'}">${esc(r.status)}</span></td><td>${esc(r.remark)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+async function renderFans(page){
+  const d = await api('/prod-api1/fans/list');
+  const rows=d.rows||[];
+  page.innerHTML = `
+    <div class="page-title"><span>Fan List</span></div>
+    <div class="toolbar"><input placeholder="Phone / Name" /><button class="btn p">Search</button></div>
+    <table><thead><tr><th>ID</th><th>Phone</th><th>Name</th><th>Account</th><th>Tags</th><th>Added At</th></tr></thead>
+    <tbody>${rows.map(r=>`<tr><td>${r.id}</td><td>${esc(r.phone)}</td><td>${esc(r.name)}</td><td>${esc(r.account)}</td><td>${(r.tags||[]).map(t=>`<span class="status mid">${esc(t)}</span>`).join(' ')}</td><td>${esc(r.addTime)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+async function renderKf(page){
+  const d = await api('/prod-api1/kf/list'); const rows=d.rows||[];
+  page.innerHTML = `
+    <div class="page-title"><span>Agent List</span><button class="btn p" onclick="toast('Demo: connect backend user management')">+ Add Agent</button></div>
+    <table><thead><tr><th>ID</th><th>Username</th><th>Name</th><th>Bound Accounts</th><th>Today's Chats</th><th>Status</th></tr></thead>
+    <tbody>${rows.map(r=>`<tr><td>${r.id}</td><td>${esc(r.username)}</td><td>${esc(r.name)}</td><td>${r.accounts}</td><td>${r.today}</td><td><span class="status ${r.status==='Online'?'on':'off'}">${esc(r.status)}</span></td></tr>`).join('')}</tbody></table>`;
+}
+
+async function renderMaterials(page){
+  const d = await api('/prod-api1/material/list'); const rows=d.rows||[];
+  page.innerHTML = `
+    <div class="page-title"><span>Message Materials</span><button class="btn p" onclick="toast('Demo: connect backend to save materials')">+ Add Material</button></div>
+    <table><thead><tr><th>ID</th><th>Type</th><th>Name</th><th>Content</th><th>Created At</th></tr></thead>
+    <tbody>${rows.map(r=>`<tr><td>${r.id}</td><td>${esc(r.type)}</td><td>${esc(r.name)}</td><td>${esc(r.content)}</td><td>${esc(r.createdAt)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+async function renderMass(page){
+  const d = await api('/prod-api1/mass/list'); const rows=d.rows||[];
+  page.innerHTML = `
+    <div class="page-title"><span>Mass Messaging</span><button class="btn p" onclick="toast('Demo: connect a WhatsApp sending gateway')">+ New Mass Task</button></div>
+    <table><thead><tr><th>ID</th><th>Task Name</th><th>Type</th><th>Total</th><th>Success</th><th>Status</th><th>Created At</th></tr></thead>
+    <tbody>${rows.map(r=>`<tr><td>${r.id}</td><td>${esc(r.name)}</td><td>${esc(r.type)}</td><td>${r.total}</td><td>${r.success}</td><td><span class="status on">${esc(r.status)}</span></td><td>${esc(r.createdAt)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+async function renderGroupList(page){
+  const d = await api('/prod-api1/wa/group/list');
+  const rows=d.rows||[];
+  page.innerHTML = `
+    <div class="page-title"><span>Group List</span><div style="display:flex;gap:8px"><button class="btn" onclick="openPage('groupCreate')">Batch Create Groups</button><button class="btn p" onclick="showCreateOne()">+ Create Group</button></div></div>
+    <div class="toolbar">
+      <input id="gSearch" placeholder="Group name" />
+      <button class="btn p" onclick="openPage('groupList')">Search</button>
+      <button class="btn" onclick="openPage('groupList')">Reset</button>
+      <span class="muted" style="font-size:12px">Total: ${rows.length} group(s)</span>
+    </div>
+    <table>
+      <thead><tr><th>ID</th><th>Group Name</th><th>Owner Account</th><th>Members</th><th>Invite Link</th><th>Status</th><th>Created At</th><th>Actions</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr>
+        <td>${r.id}</td><td>${esc(r.name)}</td><td>${esc(r.owner)}</td><td>${r.members}</td>
+        <td><a class="link" href="${esc(r.link)}" target="_blank">${esc(r.link)}</a></td>
+        <td><span class="status on">${esc(r.status)}</span></td><td>${esc(r.createdAt)}</td>
+        <td><button class="btn sm" onclick="openInviteFor('${r.id}','${esc(r.name)}')">Add Members</button></td>
+      </tr>`).join('') || '<tr><td colspan="8" class="muted">No groups yet</td></tr>'}</tbody>
+    </table>`;
+}
+
+async function showCreateOne(){
+  const acc = await api('/prod-api1/system/account/list');
+  const opts = (acc.rows||[]).map(a=>`<option value="${esc(a.account)}">${esc(a.account)} (${esc(a.nickname)})</option>`).join('');
+  modal(`
+    <div class="form-grid">
+      <label>Group Name</label><input id="m_gname" placeholder="Enter group name" />
+      <label>Owner Account</label><select id="m_gowner"><option value="">Select account</option>${opts}</select>
+      <label>Initial Members</label><textarea id="m_gmembers" placeholder="Phone numbers, one per line or comma-separated (optional)"></textarea>
+    </div>
+    <div class="hint">Demo mode creates the group record and generates an invite link. Connect a real WhatsApp gateway to create actual WhatsApp groups.</div>
+  `, 'Create Group', async ()=>{
+    const name=document.getElementById('m_gname').value.trim();
+    const owner=document.getElementById('m_gowner').value;
+    const members=document.getElementById('m_gmembers').value;
+    const d = await api('/prod-api1/wa/group/create', {method:'POST', body: JSON.stringify({name,owner,members})});
+    if(d.code===200){ toast('Group created successfully'); closeModal(); openPage('groupList'); }
+    else toast(d.msg||'Failed', true);
+  });
+}
+
+async function renderGroupCreate(page){
+  const acc = await api('/prod-api1/system/account/list');
+  const opts = (acc.rows||[]).map(a=>`<option value="${esc(a.account)}">${esc(a.account)} (${esc(a.nickname)})</option>`).join('');
+  page.innerHTML = `
+    <div class="page-title"><span>Batch Create Groups</span><span class="muted" style="font-size:12px;font-weight:400">Matches original: Group Management &gt; Batch Create Groups / Group Creation Tasks</span></div>
+    <div class="grid2">
+      <div class="panel">
+        <h3>Create Task</h3>
+        <div class="form-grid">
+          <label>Owner Account</label><select id="bc_owner"><option value="">Select WhatsApp account</option>${opts}</select>
+          <label>Group Name Prefix</label><input id="bc_prefix" placeholder="e.g. Promo Group" />
+          <label>Number of Groups</label><input id="bc_count" type="number" min="1" max="50" value="5" />
+          <label>Initial Member Numbers</label><textarea id="bc_members" placeholder="One phone number per line (optional)&#10;e.g. 628123456789"></textarea>
+        </div>
+        <div class="form-actions">
+          <button class="btn p" onclick="submitBatchCreate()">Create Now</button>
+          <button class="btn" onclick="openPage('groupBuildList')">View Creation Tasks</button>
+        </div>
+        <div class="hint">This mirrors the original "Batch Create Groups" flow (select account, prefix, count, members, submit task). It works locally in demo mode. Connect a real WhatsApp device/gateway API to create actual WhatsApp groups.</div>
+      </div>
+      <div class="panel">
+        <h3>How it works (same as original)</h3>
+        <table>
+          <tbody>
+            <tr><td style="width:140px;color:#666">Capability</td><td>Batch create multiple WhatsApp groups</td></tr>
+            <tr><td style="color:#666">Naming</td><td>Prefix + sequence number (e.g. Promo Group-1)</td></tr>
+            <tr><td style="color:#666">Owner account</td><td>Uses a selected logged-in WhatsApp account to create groups</td></tr>
+            <tr><td style="color:#666">Initial members</td><td>Optional; adds specified numbers during creation</td></tr>
+            <tr><td style="color:#666">Result</td><td>Creates group records / invite links / task records</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+async function submitBatchCreate(){
+  const owner=document.getElementById('bc_owner').value;
+  const prefix=document.getElementById('bc_prefix').value.trim();
+  const count=document.getElementById('bc_count').value;
+  const members=document.getElementById('bc_members').value;
+  if(!owner) return toast('Please select an owner account', true);
+  if(!prefix) return toast('Please enter a group name prefix', true);
+  const d = await api('/prod-api1/wa/group/batchCreate', {method:'POST', body: JSON.stringify({owner,prefix,count,members})});
+  if(d.code===200){ toast(d.msg || 'Batch creation completed'); openPage('groupBuildList'); }
+  else toast(d.msg||'Creation failed', true);
+}
+
+async function renderBuildList(page){
+  const d = await api('/prod-api1/wa/group/buildList'); const rows=d.rows||[];
+  page.innerHTML = `
+    <div class="page-title"><span>Group Creation Tasks</span><button class="btn p" onclick="openPage('groupCreate')">+ Batch Create Groups</button></div>
+    <table><thead><tr><th>ID</th><th>Task Name</th><th>Account</th><th>Prefix</th><th>Count</th><th>Success</th><th>Failed</th><th>Status</th><th>Created At</th></tr></thead>
+    <tbody>${rows.map(r=>`<tr><td>${r.id}</td><td>${esc(r.name)}</td><td>${esc(r.account)}</td><td>${esc(r.prefix)}</td><td>${r.count}</td><td style="color:#67C23A">${r.success}</td><td style="color:#F56C6C">${r.fail}</td><td><span class="status on">${esc(r.status)}</span></td><td>${esc(r.createdAt)}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">No tasks yet</td></tr>'}</tbody></table>`;
+}
+
+async function renderGroupPull(page){
+  const g = await api('/prod-api1/wa/group/list');
+  const opts=(g.rows||[]).map(x=>`<option value="${x.id}">${esc(x.name)} (${esc(x.owner)})</option>`).join('');
+  page.innerHTML = `
+    <div class="page-title"><span>Add Members to Group</span></div>
+    <div class="panel" style="max-width:760px">
+      <div class="form-grid">
+        <label>Target Group</label><select id="pull_group"><option value="">Select a group</option>${opts}</select>
+        <label>Phone Number List</label><textarea id="pull_phones" placeholder="One phone number per line&#10;628123456789&#10;628987654321"></textarea>
+      </div>
+      <div class="form-actions">
+        <button class="btn p" onclick="submitPull()">Submit Invite Task</button>
+        <button class="btn" onclick="openPage('groupInvite')">View Invite Records</button>
+      </div>
+      <div class="hint">Matches the original "Add Members to Group / Invite Management" flow. Demo mode records the task and updates member count; connect a WhatsApp gateway to actually add members to real groups.</div>
+    </div>`;
+}
+
+function openInviteFor(groupId, name){
+  openPage('groupPull').then(()=>{
+    const sel=document.getElementById('pull_group'); if(sel) sel.value=groupId;
+    toast('Selected group: '+name);
+  });
+}
+
+async function submitPull(){
+  const groupId=document.getElementById('pull_group').value;
+  const phones=document.getElementById('pull_phones').value;
+  const d = await api('/prod-api1/wa/group/invite', {method:'POST', body: JSON.stringify({groupId, phones})});
+  if(d.code===200){ toast(d.msg||'Submitted'); openPage('groupInvite'); }
+  else toast(d.msg||'Failed', true);
+}
+
+async function renderInviteList(page){
+  const d = await api('/prod-api1/wa/group/inviteList'); const rows=d.rows||[];
+  page.innerHTML = `
+    <div class="page-title"><span>Invite Management</span><button class="btn" onclick="openPage('groupPull')">Add Members to Group</button></div>
+    <table><thead><tr><th>ID</th><th>Group</th><th>Number Count</th><th>Status</th><th>Created At</th></tr></thead>
+    <tbody>${rows.map(r=>`<tr><td>${r.id}</td><td>${esc(r.group)}</td><td>${r.count}</td><td><span class="status on">${esc(r.status)}</span></td><td>${esc(r.createdAt)}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">No invite records</td></tr>'}</tbody></table>`;
+}
+
+async function renderWaConnection(page){
+  page.innerHTML = `
+    <div class="page-title"><span>WhatsApp Connection</span><span class="muted" style="font-size:12px;font-weight:400">Connect your own WhatsApp number by scanning QR</span></div>
+    <div class="grid2">
+      <div class="panel">
+        <h3>Connection Status</h3>
+        <div id="waStatusBox">Loading...</div>
+        <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn p" id="waConnectBtn" onclick="waConnect()">Connect / Show QR</button>
+          <button class="btn" onclick="waRefresh()">Refresh Status</button>
+          <button class="btn d" onclick="waLogout()">Logout</button>
+          <button class="btn s" onclick="waSyncGroups()">Sync Groups</button>
+        </div>
+        <div class="hint" style="margin-top:14px">
+          <b>How to connect:</b> Click <b>Connect / Show QR</b>, then on your phone open WhatsApp → <b>Linked Devices</b> → <b>Link a device</b> → scan the QR code.<br/><br/>
+          <b>Number/name visibility:</b> WhatsApp does <b>not</b> allow hiding your phone number (only name shown). Recipients can always see the number. For marketing, use a dedicated business/virtual number (e.g. a separate Pakistani number) instead of your personal number.<br/><br/>
+          <b>Note:</b> This uses a real open-source WhatsApp Web gateway (Baileys) running locally. It enables real group creation/add-members, but unofficial gateways carry ban/ToS risk — use warm-up, delays, and opt-in contacts.
+        </div>
+      </div>
+      <div class="panel">
+        <h3>QR Code</h3>
+        <div id="waQrBox" style="min-height:300px;display:flex;align-items:center;justify-content:center;background:#fafafa;border:1px dashed #ddd;border-radius:8px;color:#999">Click "Connect / Show QR"</div>
+        <div id="waLogs" class="hint" style="margin-top:12px;max-height:180px;overflow:auto;font-family:monospace;white-space:pre-wrap"></div>
+      </div>
+    </div>`;
+  await waRefresh();
+}
+
+async function waRefresh(){
+  const d = await api('/prod-api1/wa/gateway/status');
+  if(d.code!==200){ toast(d.msg||'Failed to get status', true); return; }
+  const s = d.data || {};
+  const box = document.getElementById('waStatusBox');
+  if(box){
+    const color = s.status==='connected'?'#67C23A':(s.status==='qr'?'#E6A23C':(s.status==='connecting'?'#409EFF':'#F56C6C'));
+    const num = (s.user?.id||'').split(':')[0].split('@')[0] || '-';
+    box.innerHTML = `
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><span style="width:10px;height:10px;border-radius:50%;background:${color};display:inline-block"></span><b style="text-transform:capitalize">${esc(s.status||'disconnected')}</b></div>
+      <div class="muted" style="line-height:1.9">
+        <div>Connected number: <b style="color:#333">${esc(num)}</b></div>
+        <div>Name: <b style="color:#333">${esc(s.user?.name || '-')}</b></div>
+        <div>Last error: <span style="color:#c0392b">${esc(s.lastError || '-')}</span></div>
+      </div>`;
+  }
+  const qr = document.getElementById('waQrBox');
+  if(qr){
+    if(s.qr) qr.innerHTML = `<div style="text-align:center"><img src="${s.qr}" style="width:280px;height:280px;image-rendering:pixelated"/><div class="muted" style="margin-top:8px">Scan this QR with WhatsApp on your phone</div></div>`;
+    else if(s.status==='connected') qr.innerHTML = `<div style="text-align:center;color:#67C23A"><div style="font-size:48px">✅</div><div style="margin-top:8px;font-weight:600">WhatsApp Connected</div><div class="muted" style="margin-top:6px">${esc((s.user?.id||'').split(':')[0] || '')}</div></div>`;
+    else if(s.status==='connecting') qr.innerHTML = `<div class="muted">Connecting... please wait</div>`;
+    else qr.innerHTML = `<div class="muted">No QR code. Click "Connect / Show QR".</div>`;
+  }
+  const logs = document.getElementById('waLogs');
+  if(logs) logs.innerHTML = (s.logs||[]).map(l=>`<div>${esc(l)}</div>`).join('');
+  window.__waStatus = s.status;
+}
+
+async function waConnect(){
+  const btn=document.getElementById('waConnectBtn'); if(btn){btn.disabled=true; btn.textContent='Connecting...';}
+  try{
+    const d = await api('/prod-api1/wa/gateway/connect', {method:'POST'});
+    if(d.code===200) toast(d.msg||'Connecting...'); else toast(d.msg||'Failed', true);
+    await waRefresh();
+    let tries=0;
+    const t = setInterval(async ()=>{
+      tries++;
+      if(currentPage !== 'waConnection'){ clearInterval(t); return; }
+      await waRefresh();
+      if(window.__waStatus==='connected' || window.__waStatus==='qr' || tries>20) { clearInterval(t); if(window.__waStatus!=='connected' && tries<=20){ /* keep polling until connected */ }
+      }
+      if(window.__waStatus==='connected') clearInterval(t);
+    }, 2000);
+    // second poller to wait for scan
+    let tries2=0; const t2=setInterval(async ()=>{ tries2++; if(currentPage!=='waConnection' || window.__waStatus==='connected' || tries2>60) { clearInterval(t2); return; } await waRefresh(); }, 3000);
+  } finally { if(btn){btn.disabled=false; btn.textContent='Connect / Show QR';} }
+}
+async function waLogout(){
+  if(!confirm('Logout WhatsApp and clear local session? You will need to scan QR again.')) return;
+  const d = await api('/prod-api1/wa/gateway/logout', {method:'POST'});
+  if(d.code===200){ toast('Logged out'); waRefresh(); } else toast(d.msg||'Failed', true);
+}
+async function waSyncGroups(){
+  toast('Syncing groups from WhatsApp...');
+  const d = await api('/prod-api1/wa/gateway/groups');
+  if(d.code===200){ toast(d.msg||'Synced'); openPage('groupList'); }
+  else toast(d.msg||'Failed', true);
+}
+
+async function renderGeneric(page, id, info){
+  page.innerHTML = `
+    <div class="page-title"><span>${esc(info.name)}</span><span class="status mid">Module ready</span></div>
+    <div class="panel">
+      <h3>${esc(info.group)} / ${esc(info.name)}</h3>
+      <p class="muted" style="line-height:1.8;margin:0">
+        This page is included in the same menu/layout structure as the original system. The delivered working core includes the <b>login page</b> and <b>Group Management</b> (Group List / Batch Create Groups / Add Members to Group / Group Creation Tasks / Invite Management) end-to-end flow.
+        <br/>If you want this module fully functional with real APIs/data too, I can capture the real endpoints from the logged-in panel and wire them in.
+      </p>
+      <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn p" onclick="openPage('groupCreate')">Go to Batch Create Groups</button>
+        <button class="btn" onclick="openPage('groupList')">Go to Group List</button>
+      </div>
+    </div>`;
+}
+
+function modal(body, title, onOk){
+  closeModal();
+  const m=document.createElement('div'); m.id='modal'; m.className='modal-mask';
+  m.innerHTML = `<div class="modal"><div class="hd"><span>${esc(title)}</span><span class="close" onclick="closeModal()">×</span></div><div class="bd">${body}</div><div class="ft"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn p" id="modalOk">Confirm</button></div></div>`;
+  m.addEventListener('click', (e)=>{ if(e.target===m) closeModal(); });
+  document.body.appendChild(m);
+  document.getElementById('modalOk').onclick = onOk;
+}
+function closeModal(){ const m=document.getElementById('modal'); if(m) m.remove(); }
+
+// Enter to login
+document.addEventListener('keydown', (e)=>{ if(e.key==='Enter' && !document.getElementById('loginPage').classList.contains('hidden')) doLogin(); });
+
+// boot
+(function init(){
+  const su = localStorage.getItem('rk_saved_user'); const sp = localStorage.getItem('rk_saved_pass');
+  if(su) document.getElementById('username').value = su;
+  if(sp) document.getElementById('password').value = sp;
+  loadCaptcha();
+  if(token){ showApp(); }
+})();
+</script>
+</body>
+</html>
