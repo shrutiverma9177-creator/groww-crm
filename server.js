@@ -90,8 +90,17 @@ app.get('/prod-api1/mass/list', auth, (req, res) => res.json({ code: 200, rows: 
 app.get('/prod-api1/common/notice', (req,res)=> res.json({code:200, data: db.notices[0]}));
 
 // --- WhatsApp Gateway endpoints ---
-app.get('/prod-api1/wa/gateway/status', auth, (req, res) => res.json(ok(gateway.getState())));
+const SERVERLESS = !!process.env.VERCEL;
+const SERVERLESS_MSG = 'Real WhatsApp gateway is not available on serverless hosting (Vercel). Run the app locally or on an always-on VPS to connect WhatsApp.';
+
+app.get('/prod-api1/wa/gateway/status', auth, (req, res) => {
+  const state = gateway.getState();
+  state.serverless = SERVERLESS;
+  if (SERVERLESS) state.lastError = SERVERLESS_MSG;
+  res.json(ok(state));
+});
 app.post('/prod-api1/wa/gateway/connect', auth, async (req, res) => {
+  if (SERVERLESS) return res.json(fail(SERVERLESS_MSG));
   try { const state = await gateway.connect(); res.json(ok(state, state.status === 'qr' ? 'QR ready - scan with WhatsApp' : 'Connecting...')); }
   catch(e) { res.json(fail(e.message)); }
 });
@@ -204,4 +213,8 @@ app.get('/prod-api1/wa/group/inviteList', auth, (req,res)=> res.json({code:200, 
 app.use((req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
 const port = process.env.PORT || 3210;
-app.listen(port, () => console.log(`Groww Group CRM running at http://localhost:${port}`));
+if (!process.env.VERCEL) {
+  app.listen(port, () => console.log(`Groww Group CRM running at http://localhost:${port}`));
+}
+
+export default app;

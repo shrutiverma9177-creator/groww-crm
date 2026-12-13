@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/prod-api1/:path*", "destination": "/api/prod-api1/:path*" }
+  ]
+}
