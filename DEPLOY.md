@@ -1,10 +1,17 @@
 # Deployment options (free first)
 
-## A. Vercel — panel only (free, always online, no card)
-- Repo is Vercel-ready: `api/[...path].js`, `vercel.json`, `server.js` exports the Express app.
+## Live (Vercel — free, always online, no card)
+**https://growwgroup.vercel.app**
+
+- Repo is Vercel-ready: `api/index.js`, `vercel.json`, `server.js` exports the Express app.
 - Deploy: `vercel --prod` (or import the GitHub repo in the Vercel dashboard).
 - Works: login, dashboard, group management pages, all APIs (in-memory demo data).
 - Does **not** work: real WhatsApp QR gateway (serverless = no long-lived socket, ephemeral storage).
+
+### A. Vercel notes
+`vercel.json` rewrites every `/prod-api1/*` request to `/api/index?__p=<tail>`; the function rebuilds
+the original URL and lets Express handle its normal routes. Keep this file if you redeploy.
+
 
 ## B. Own PC + Cloudflare Tunnel — free, real WhatsApp
 Keep the PC running:
