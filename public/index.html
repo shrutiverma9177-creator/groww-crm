@@ -208,6 +208,7 @@
 <script>
 const API = '';
 let token = localStorage.getItem('rk_token') || '';
+let gatewayBase = (localStorage.getItem('rk_gateway') || '').replace(/\/+$/, '');
 let currentCaptchaUuid = '';
 let currentPage = 'dashboard';
 
@@ -239,10 +240,35 @@ function toast(msg, err=false){
   clearTimeout(window.__toast); window.__toast=setTimeout(()=>t.classList.add('hidden'), 2400);
 }
 
+function apiBase(path){
+  // When a remote gateway is configured, route WhatsApp/gateway-related endpoints to it.
+  // This lets the Vercel-hosted panel control a real WhatsApp gateway running on your PC/phone.
+  if (gatewayBase && (path.startsWith('/prod-api1/wa/') || path === '/prod-api1/system/account/list')) return gatewayBase;
+  return API;
+}
+
 async function api(path, opts={}){
-  const res = await fetch(API+path, { ...opts, headers: { 'Content-Type':'application/json', ...(token?{Authorization:'Bearer '+token}:{}), ...(opts.headers||{}) } });
-  const data = await res.json().catch(()=>({code:500,msg:'Failed to parse response'}));
-  return data;
+  const base = apiBase(path);
+  try {
+    const res = await fetch(base+path, { ...opts, headers: { 'Content-Type':'application/json', ...(token?{Authorization:'Bearer '+token}:{}), ...(opts.headers||{}) } });
+    const data = await res.json().catch(()=>({code:res.status||500,msg:'Failed to parse response'}));
+    return data;
+  } catch (e) {
+    const hint = (base && base !== API) ? ` (gateway: ${base}). Check that the gateway is running and the URL is correct.` : '';
+    return { code: 0, msg: 'Network error: ' + (e.message || e) + hint };
+  }
+}
+
+function setGatewayBase(url){
+  gatewayBase = String(url || '').trim().replace(/\/+$/, '');
+  if (gatewayBase) localStorage.setItem('rk_gateway', gatewayBase);
+  else localStorage.removeItem('rk_gateway');
+  return gatewayBase;
+}
+
+function gatewayLabel(){
+  if (!gatewayBase) return { text: 'Local / same server (Vercel demo mode)', color: '#909399' };
+  return { text: gatewayBase, color: '#67C23A' };
 }
 
 async function loadCaptcha(){
@@ -564,8 +590,26 @@ async function renderInviteList(page){
 }
 
 async function renderWaConnection(page){
+  const gl = gatewayLabel();
   page.innerHTML = `
-    <div class="page-title"><span>WhatsApp Connection</span><span class="muted" style="font-size:12px;font-weight:400">Connect your own WhatsApp number by scanning QR</span></div>
+    <div class="page-title"><span>WhatsApp Connection</span><span class="muted" style="font-size:12px;font-weight:400">Connect a real WhatsApp number by QR (via gateway)</span></div>
+
+    <div class="panel" style="margin-bottom:16px">
+      <h3>Gateway URL (makes real WhatsApp work with the online panel)</h3>
+      <div class="muted" style="font-size:12px;margin-bottom:10px;line-height:1.7">
+        The online Vercel panel cannot hold a WhatsApp connection itself. Run the gateway on your PC/phone and paste its public URL here.
+        <br/>Example: <code>https://xxxx.trycloudflare.com</code> (from <code>cloudflared tunnel --url http://localhost:3210</code>) or <code>http://localhost:3210</code> when using locally.
+        <br/>Leave empty to use this same server (demo mode on Vercel).
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <input id="gwUrl" style="flex:1;min-width:280px;padding:10px 12px;border:1px solid #dcdfe6;border-radius:4px" placeholder="https://your-gateway.trycloudflare.com" value="${esc(gatewayBase)}" />
+        <button class="btn p" onclick="saveGatewayUrl()">Save & Connect</button>
+        <button class="btn" onclick="clearGatewayUrl()">Use local/demo</button>
+        <button class="btn s" onclick="testGatewayUrl()">Test</button>
+      </div>
+      <div style="margin-top:10px;font-size:12px">Current gateway: <b id="gwCurrent" style="color:${gl.color}">${esc(gl.text)}</b></div>
+    </div>
+
     <div class="grid2">
       <div class="panel">
         <h3>Connection Status</h3>
@@ -577,9 +621,9 @@ async function renderWaConnection(page){
           <button class="btn s" onclick="waSyncGroups()">Sync Groups</button>
         </div>
         <div class="hint" style="margin-top:14px">
-          <b>How to connect:</b> Click <b>Connect / Show QR</b>, then on your phone open WhatsApp → <b>Linked Devices</b> → <b>Link a device</b> → scan the QR code.<br/><br/>
-          <b>Number/name visibility:</b> WhatsApp does <b>not</b> allow hiding your phone number (only name shown). Recipients can always see the number. For marketing, use a dedicated business/virtual number (e.g. a separate Pakistani number) instead of your personal number.<br/><br/>
-          <b>Note:</b> This uses a real open-source WhatsApp Web gateway (Baileys) running locally. It enables real group creation/add-members, but unofficial gateways carry ban/ToS risk — use warm-up, delays, and opt-in contacts.
+          <b>How to connect:</b> Save your gateway URL above → click <b>Connect / Show QR</b> → on your phone open WhatsApp → <b>Linked Devices</b> → <b>Link a device</b> → scan the QR.<br/><br/>
+          <b>Number visibility:</b> WhatsApp cannot hide your number (name is shown, number is still visible). Use a dedicated business/virtual number for marketing.<br/><br/>
+          <b>Risk note:</b> This uses an unofficial WhatsApp Web gateway (Baileys). Use warm-up, delays, and opt-in contacts only.
         </div>
       </div>
       <div class="panel">
@@ -589,6 +633,38 @@ async function renderWaConnection(page){
       </div>
     </div>`;
   await waRefresh();
+}
+
+async function saveGatewayUrl(){
+  const v = (document.getElementById('gwUrl')?.value || '').trim();
+  if (v && !/^https?:\/\//i.test(v)) { toast('URL must start with http:// or https://', true); return; }
+  setGatewayBase(v);
+  const gl = gatewayLabel();
+  const el = document.getElementById('gwCurrent'); if(el){ el.textContent = gl.text; el.style.color = gl.color; }
+  toast(gatewayBase ? 'Gateway URL saved' : 'Using local/demo mode');
+  await waRefresh();
+}
+
+async function clearGatewayUrl(){
+  const inp = document.getElementById('gwUrl'); if (inp) inp.value = '';
+  setGatewayBase('');
+  const gl = gatewayLabel();
+  const el = document.getElementById('gwCurrent'); if(el){ el.textContent = gl.text; el.style.color = gl.color; }
+  toast('Switched to local/demo mode');
+  await waRefresh();
+}
+
+async function testGatewayUrl(){
+  const v = (document.getElementById('gwUrl')?.value || '').trim().replace(/\/+$/, '');
+  if (!v) { toast('Enter a gateway URL first', true); return; }
+  try {
+    const r = await fetch(v + '/prod-api1/wa/gateway/status', { headers: { 'Content-Type':'application/json', ...(token?{Authorization:'Bearer '+token}:{}) } });
+    const d = await r.json();
+    if (d && (d.code === 200 || d.code === 401)) toast('Gateway reachable ✅ (status: ' + (d.data?.status || 'ok') + ')');
+    else toast('Gateway responded but unexpected: ' + (d.msg || r.status), true);
+  } catch (e) {
+    toast('Cannot reach gateway: ' + (e.message || e) + '. Make sure it is running and CORS is allowed.', true);
+  }
 }
 
 async function waRefresh(){

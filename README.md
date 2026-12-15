@@ -18,13 +18,23 @@ Login:
 
 ## Connect real WhatsApp (for real group creation)
 
-1. Login to the panel
-2. Go to **Settings > WhatsApp Connection**
-3. Click **Connect / Show QR**
-4. On your phone: WhatsApp > **Linked devices** > **Link a device** > scan QR
-5. After connected, use **Group Management > Batch Create Groups / Group List / Add Members to Group**
+### Option 1 — Everything local (simplest)
+1. Run `npm start` and open http://localhost:3210
+2. Login → **Settings > WhatsApp Connection** → **Connect / Show QR**
+3. On your phone: WhatsApp > **Linked devices** > **Link a device** > scan QR
+4. Use **Group Management** to create groups / add members for real
 
-> WhatsApp session is stored locally in `wa_auth/`. Keep it private.
+### Option 2 — Online panel (Vercel) + real WhatsApp (free)  ⭐ recommended
+This gives you a 24/7 online CRM URL **and** real WhatsApp:
+
+1. Open the online panel: https://growwgroup.vercel.app (or your own Vercel URL)
+2. On your PC/phone run the gateway: `npm start`
+3. Expose the gateway with a free tunnel: `cloudflared tunnel --url http://localhost:3210 --no-autoupdate`
+4. Copy the printed `https://xxxx.trycloudflare.com` URL
+5. In the online panel go to **Settings > WhatsApp Connection** → paste the URL into **Gateway URL** → **Save & Connect**
+6. Scan the QR — now the online panel controls your real WhatsApp
+
+> WhatsApp session is stored locally in `wa_auth/` on the machine running the gateway. Keep it private.
 
 ## Public link without a card (Cloudflare Tunnel)
 
