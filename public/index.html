@@ -249,8 +249,9 @@ function apiBase(path){
 
 async function api(path, opts={}){
   const base = apiBase(path);
+  const extra = (base && /loca\.lt$/i.test(base)) ? { 'bypass-tunnel-reminder': '1' } : {};
   try {
-    const res = await fetch(base+path, { ...opts, headers: { 'Content-Type':'application/json', ...(token?{Authorization:'Bearer '+token}:{}), ...(opts.headers||{}) } });
+    const res = await fetch(base+path, { ...opts, headers: { 'Content-Type':'application/json', ...extra, ...(token?{Authorization:'Bearer '+token}:{}), ...(opts.headers||{}) } });
     const data = await res.json().catch(()=>({code:res.status||500,msg:'Failed to parse response'}));
     return data;
   } catch (e) {
@@ -658,7 +659,8 @@ async function testGatewayUrl(){
   const v = (document.getElementById('gwUrl')?.value || '').trim().replace(/\/+$/, '');
   if (!v) { toast('Enter a gateway URL first', true); return; }
   try {
-    const r = await fetch(v + '/prod-api1/wa/gateway/status', { headers: { 'Content-Type':'application/json', ...(token?{Authorization:'Bearer '+token}:{}) } });
+    const extra = /loca\.lt$/i.test(v) ? { 'bypass-tunnel-reminder': '1' } : {};
+    const r = await fetch(v + '/prod-api1/wa/gateway/status', { headers: { 'Content-Type':'application/json', ...extra, ...(token?{Authorization:'Bearer '+token}:{}) } });
     const d = await r.json();
     if (d && (d.code === 200 || d.code === 401)) toast('Gateway reachable ✅ (status: ' + (d.data?.status || 'ok') + ')');
     else toast('Gateway responded but unexpected: ' + (d.msg || r.status), true);
