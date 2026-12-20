@@ -208,7 +208,7 @@
 <script>
 const API = '';
 let token = localStorage.getItem('rk_token') || '';
-let gatewayBase = (localStorage.getItem('rk_gateway') || '').replace(/\/+$/, '');
+let gatewayBase = (localStorage.getItem('rk_gateway') ?? 'https://129-203-1-214.sslip.io').replace(/\/+$/, '');
 let currentCaptchaUuid = '';
 let currentPage = 'dashboard';
 
@@ -263,7 +263,7 @@ async function api(path, opts={}){
 function setGatewayBase(url){
   gatewayBase = String(url || '').trim().replace(/\/+$/, '');
   if (gatewayBase) localStorage.setItem('rk_gateway', gatewayBase);
-  else localStorage.removeItem('rk_gateway');
+  else localStorage.setItem('rk_gateway', '');
   return gatewayBase;
 }
 
@@ -598,8 +598,8 @@ async function renderWaConnection(page){
     <div class="panel" style="margin-bottom:16px">
       <h3>Gateway URL (makes real WhatsApp work with the online panel)</h3>
       <div class="muted" style="font-size:12px;margin-bottom:10px;line-height:1.7">
-        The online Vercel panel cannot hold a WhatsApp connection itself. Run the gateway on your PC/phone and paste its public URL here.
-        <br/>Example: <code>https://xxxx.trycloudflare.com</code> (from <code>cloudflared tunnel --url http://localhost:3210</code>) or <code>http://localhost:3210</code> when using locally.
+        The online Vercel panel cannot hold a WhatsApp connection itself. It is already set to the always-on Oracle gateway below.
+        <br/>Default gateway: <code>https://129-203-1-214.sslip.io</code>. Change it only if you move the gateway to another server.
         <br/>Leave empty to use this same server (demo mode on Vercel).
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
@@ -703,17 +703,13 @@ async function waConnect(){
     const d = await api('/prod-api1/wa/gateway/connect', {method:'POST'});
     if(d.code===200) toast(d.msg||'Connecting...'); else toast(d.msg||'Failed', true);
     await waRefresh();
+    // Keep showing the newest QR (Baileys rotates it every ~20s) until connected.
     let tries=0;
     const t = setInterval(async ()=>{
       tries++;
-      if(currentPage !== 'waConnection'){ clearInterval(t); return; }
+      if(currentPage !== 'waConnection' || window.__waStatus==='connected' || tries>150){ clearInterval(t); return; }
       await waRefresh();
-      if(window.__waStatus==='connected' || window.__waStatus==='qr' || tries>20) { clearInterval(t); if(window.__waStatus!=='connected' && tries<=20){ /* keep polling until connected */ }
-      }
-      if(window.__waStatus==='connected') clearInterval(t);
     }, 2000);
-    // second poller to wait for scan
-    let tries2=0; const t2=setInterval(async ()=>{ tries2++; if(currentPage!=='waConnection' || window.__waStatus==='connected' || tries2>60) { clearInterval(t2); return; } await waRefresh(); }, 3000);
   } finally { if(btn){btn.disabled=false; btn.textContent='Connect / Show QR';} }
 }
 async function waLogout(){
