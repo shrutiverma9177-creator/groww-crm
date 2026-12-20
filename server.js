@@ -1,5 +1,6 @@
 ﻿import express from 'express';
 import cors from 'cors';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { WhatsAppGateway, normalizeJid } from './gateway.js';
@@ -227,6 +228,10 @@ app.use((req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html'))
 const port = process.env.PORT || 3210;
 if (!process.env.VERCEL) {
   app.listen(port, () => console.log(`Groww Group CRM running at http://localhost:${port}`));
+  // Restore an existing WhatsApp session automatically after a server/PM2 restart.
+  if (fs.existsSync(path.join(__dirname, 'wa_auth'))) {
+    gateway.connect().catch(e => gateway.log('Auto-connect failed: ' + (e?.message || e)));
+  }
 }
 
 export default app;
