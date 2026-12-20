@@ -357,6 +357,7 @@ async function openPage(id){
   const renderers = {
     dashboard: renderDashboard,
     accountList: renderAccounts,
+    accountImport: renderAccountImport,
     fanList: renderFans,
     kfList: renderKf,
     materialMsg: renderMaterials,
@@ -412,7 +413,7 @@ async function renderAccounts(page){
   const d = await api('/prod-api1/system/account/list');
   const rows = d.rows||[];
   page.innerHTML = `
-    <div class="page-title"><span>Account List</span><button class="btn p" onclick="toast('Demo: connect a real WS account gateway to import accounts')">+ Import Account</button></div>
+    <div class="page-title"><span>Account List</span><button class="btn p" onclick="openPage('accountImport')">+ Import Account</button></div>
     <div class="toolbar"><input placeholder="Account / Nickname" /><select><option>All Status</option><option>Online</option><option>Offline</option></select><button class="btn p">Search</button><button class="btn">Reset</button></div>
     <table><thead><tr><th>ID</th><th>Account</th><th>Nickname</th><th>Group</th><th>Type</th><th>IP</th><th>Port</th><th>Status</th><th>Remark</th><th>Actions</th></tr></thead>
     <tbody>${rows.map(r=>`<tr>
@@ -422,6 +423,60 @@ async function renderAccounts(page){
           ? `<button class="btn sm d" onclick="disconnectAccount()">Disconnect</button>`
           : `<button class="btn sm d" onclick="deleteAccount('${r.id}')">Delete</button>`}</td>
     </tr>`).join('') || '<tr><td colspan="10" class="muted">No accounts</td></tr>'}</tbody></table>`;
+}
+
+async function renderAccountImport(page){
+  const [wa, acc] = await Promise.all([
+    api('/prod-api1/wa/gateway/status'),
+    api('/prod-api1/system/account/list')
+  ]);
+  const s = wa.data || {};
+  const liveNum = (s.user?.id || '').split(':')[0].split('@')[0];
+  const rows = acc.rows || [];
+  page.innerHTML = `
+    <div class="page-title"><span>Import Accounts</span><button class="btn" onclick="openPage('accountList')">Back to Account List</button></div>
+    <div class="grid2">
+      <div class="panel">
+        <h3>Live WhatsApp Gateway</h3>
+        ${s.status === 'connected'
+          ? `<div style="line-height:2"><div>Status: <b style="color:#67C23A">Connected</b></div><div>Number: <b>${esc(liveNum)}</b></div><div>Name: <b>${esc(s.user?.name || '-')}</b></div></div>
+             <div class="hint" style="margin-top:12px">This account is imported automatically into Account List. No extra import needed.</div>
+             <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn d" onclick="disconnectAccount()">Disconnect</button><button class="btn" onclick="openPage('waConnection')">Connection Settings</button></div>`
+          : `<div class="muted" style="line-height:1.9">No live WhatsApp account is connected yet. Connect one with QR or pairing code, then it appears here automatically.</div>
+             <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn p" onclick="openPage('waConnection')">Connect WhatsApp</button></div>`}
+      </div>
+      <div class="panel">
+        <h3>Add Local Account</h3>
+        <div class="muted" style="font-size:12px;margin-bottom:10px">Add a demo/manual account to the list. It is not linked to WhatsApp until you connect a gateway.</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <input id="impAccount" placeholder="Account number with country code" />
+          <input id="impNick" placeholder="Nickname (optional)" />
+          <input id="impGroup" placeholder="Group (optional)" />
+          <button class="btn p" onclick="importAccount()">Import Account</button>
+        </div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h3>Imported Accounts</h3>
+      <table><thead><tr><th>ID</th><th>Account</th><th>Nickname</th><th>Group</th><th>Type</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr>
+        <td>${r.id}</td><td>${esc(r.account)}</td><td>${esc(r.nickname)}</td><td>${esc(r.group)}</td><td>${esc(r.type)}</td>
+        <td><span class="status ${r.status==='Online'?'on':'off'}">${esc(r.status)}</span></td>
+        <td>${String(r.type||'').includes('Gateway') || String(r.id)==='0'
+              ? `<button class="btn sm d" onclick="disconnectAccount()">Disconnect</button>`
+              : `<button class="btn sm d" onclick="deleteAccount('${r.id}')">Delete</button>`}</td>
+      </tr>`).join('') || '<tr><td colspan="7" class="muted">No accounts yet</td></tr>'}</tbody></table>
+    </div>`;
+}
+
+async function importAccount(){
+  const account = (document.getElementById('impAccount')?.value || '').replace(/\D/g, '');
+  const nickname = (document.getElementById('impNick')?.value || '').trim();
+  const group = (document.getElementById('impGroup')?.value || '').trim();
+  if (account.length < 8 || account.length > 15) { toast('Enter a valid account number', true); return; }
+  const d = await api('/prod-api1/system/account', {method:'POST', body:JSON.stringify({account, nickname, group})});
+  toast(d.msg || (d.code===200 ? 'Account imported' : 'Failed'), d.code!==200);
+  if (d.code===200) openPage('accountImport');
 }
 
 async function renderFans(page){

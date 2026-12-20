@@ -34,7 +34,7 @@ const db = {
   ],
   massTasks: [],
   notices: [{ title: 'System Notice', content: 'Welcome to Groww Group Customer Service System.' }],
-  nextId: { group: 2, build: 1, invite: 1 }
+  nextId: { group: 2, build: 1, invite: 1, account: 2 }
 };
 
 const ok = (data = null, msg = 'Success') => ({ code: 200, msg, data });
@@ -83,6 +83,24 @@ app.get('/prod-api1/system/account/list', auth, (req, res) => {
     rows.unshift({ id: 0, account: wa.user.id?.split(':')[0]?.split('@')[0] || wa.user.id, nickname: wa.user.name || 'WhatsApp Connected', group: 'WhatsApp Gateway', status: wa.status === 'connected' ? 'Online' : 'Offline', ip: '-', port: '-', type: 'WhatsApp (Gateway)', remark: 'Live connected account' });
   }
   res.json({ code: 200, rows, total: rows.length });
+});
+app.post('/prod-api1/system/account', auth, (req, res) => {
+  const { account, nickname, group, type } = req.body || {};
+  const acc = String(account || '').replace(/\D/g, '');
+  if (acc.length < 8 || acc.length > 15) return res.json(fail('Enter a valid account number (8-15 digits)'));
+  const row = {
+    id: db.nextId.account++,
+    account: acc,
+    nickname: nickname || acc,
+    group: group || 'Default Group',
+    status: 'Offline',
+    ip: '-',
+    port: '-',
+    type: type || 'Personal',
+    remark: 'Added manually'
+  };
+  db.accounts.push(row);
+  res.json(ok(row, 'Account imported'));
 });
 app.delete('/prod-api1/system/account/:id', auth, (req, res) => {
   const id = String(req.params.id);
