@@ -243,7 +243,7 @@ function toast(msg, err=false){
 function apiBase(path){
   // When a remote gateway is configured, route WhatsApp/gateway-related endpoints to it.
   // This lets the Vercel-hosted panel control a real WhatsApp gateway running on your PC/phone.
-  if (gatewayBase && (path.startsWith('/prod-api1/wa/') || path === '/prod-api1/system/account/list')) return gatewayBase;
+  if (gatewayBase && (path.startsWith('/prod-api1/wa/') || path.startsWith('/prod-api1/system/account'))) return gatewayBase;
   return API;
 }
 
@@ -414,8 +414,14 @@ async function renderAccounts(page){
   page.innerHTML = `
     <div class="page-title"><span>Account List</span><button class="btn p" onclick="toast('Demo: connect a real WS account gateway to import accounts')">+ Import Account</button></div>
     <div class="toolbar"><input placeholder="Account / Nickname" /><select><option>All Status</option><option>Online</option><option>Offline</option></select><button class="btn p">Search</button><button class="btn">Reset</button></div>
-    <table><thead><tr><th>ID</th><th>Account</th><th>Nickname</th><th>Group</th><th>Type</th><th>IP</th><th>Port</th><th>Status</th><th>Remark</th></tr></thead>
-    <tbody>${rows.map(r=>`<tr><td>${r.id}</td><td>${esc(r.account)}</td><td>${esc(r.nickname)}</td><td>${esc(r.group)}</td><td>${esc(r.type)}</td><td>${esc(r.ip)}</td><td>${esc(r.port)}</td><td><span class="status ${r.status==='Online'?'on':'off'}">${esc(r.status)}</span></td><td>${esc(r.remark)}</td></tr>`).join('')}</tbody></table>`;
+    <table><thead><tr><th>ID</th><th>Account</th><th>Nickname</th><th>Group</th><th>Type</th><th>IP</th><th>Port</th><th>Status</th><th>Remark</th><th>Actions</th></tr></thead>
+    <tbody>${rows.map(r=>`<tr>
+      <td>${r.id}</td><td>${esc(r.account)}</td><td>${esc(r.nickname)}</td><td>${esc(r.group)}</td><td>${esc(r.type)}</td><td>${esc(r.ip)}</td><td>${esc(r.port)}</td>
+      <td><span class="status ${r.status==='Online'?'on':'off'}">${esc(r.status)}</span></td><td>${esc(r.remark)}</td>
+      <td>${String(r.type||'').includes('Gateway') || String(r.id)==='0'
+          ? `<button class="btn sm d" onclick="disconnectAccount()">Disconnect</button>`
+          : `<button class="btn sm d" onclick="deleteAccount('${r.id}')">Delete</button>`}</td>
+    </tr>`).join('') || '<tr><td colspan="10" class="muted">No accounts</td></tr>'}</tbody></table>`;
 }
 
 async function renderFans(page){
@@ -716,6 +722,18 @@ async function waLogout(){
   if(!confirm('Logout WhatsApp and clear local session? You will need to scan QR again.')) return;
   const d = await api('/prod-api1/wa/gateway/logout', {method:'POST'});
   if(d.code===200){ toast('Logged out'); waRefresh(); } else toast(d.msg||'Failed', true);
+}
+async function deleteAccount(id){
+  if(!confirm('Delete this local account from the list?')) return;
+  const d = await api('/prod-api1/system/account/' + encodeURIComponent(id), {method:'DELETE'});
+  toast(d.msg || (d.code===200 ? 'Account deleted' : 'Failed'), d.code!==200);
+  if(d.code===200) openPage('accountList');
+}
+async function disconnectAccount(){
+  if(!confirm('Disconnect WhatsApp? The linked session will be cleared and you must scan the QR again.')) return;
+  const d = await api('/prod-api1/wa/gateway/disconnect', {method:'POST'});
+  toast(d.msg || (d.code===200 ? 'WhatsApp disconnected' : 'Failed'), d.code!==200);
+  if(d.code===200) openPage('accountList');
 }
 async function waSyncGroups(){
   toast('Syncing groups from WhatsApp...');

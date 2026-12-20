@@ -83,6 +83,14 @@ app.get('/prod-api1/system/account/list', auth, (req, res) => {
   }
   res.json({ code: 200, rows, total: rows.length });
 });
+app.delete('/prod-api1/system/account/:id', auth, (req, res) => {
+  const id = String(req.params.id);
+  if (id === '0') return res.json(fail('The live WhatsApp account cannot be deleted here. Use Disconnect instead.'));
+  const i = db.accounts.findIndex(x => String(x.id) === id);
+  if (i < 0) return res.json(fail('Account not found'));
+  const removed = db.accounts.splice(i, 1)[0];
+  res.json(ok(removed, 'Account deleted'));
+});
 app.get('/prod-api1/fans/list', auth, (req, res) => res.json({ code: 200, rows: db.fans, total: db.fans.length }));
 app.get('/prod-api1/kf/list', auth, (req, res) => res.json({ code: 200, rows: db.kf, total: db.kf.length }));
 app.get('/prod-api1/material/list', auth, (req, res) => res.json({ code: 200, rows: db.materials, total: db.materials.length }));
@@ -106,6 +114,10 @@ app.post('/prod-api1/wa/gateway/connect', auth, async (req, res) => {
 });
 app.post('/prod-api1/wa/gateway/logout', auth, async (req, res) => {
   try { const state = await gateway.logout(); res.json(ok(state, 'Logged out')); }
+  catch(e) { res.json(fail(e.message)); }
+});
+app.post('/prod-api1/wa/gateway/disconnect', auth, async (req, res) => {
+  try { const state = await gateway.logout(); res.json(ok(state, 'WhatsApp disconnected. Scan QR again to reconnect.')); }
   catch(e) { res.json(fail(e.message)); }
 });
 app.get('/prod-api1/wa/gateway/groups', auth, async (req, res) => {
