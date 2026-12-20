@@ -12,6 +12,8 @@ export class WhatsAppGateway {
     this.sock = null;
     this.qr = null;
     this.qrDataUrl = null;
+    this.pairingCode = null;
+    this.pairingPhone = null;
     this.status = 'disconnected'; // disconnected | connecting | qr | connected
     this.user = null;
     this.lastError = null;
@@ -30,26 +32,48 @@ export class WhatsAppGateway {
     return {
       status: this.status,
       qr: this.qrDataUrl,
+      pairingCode: this.pairingCode,
       user: this.user,
       lastError: this.lastError,
       logs: this.logs.slice(0, 20),
-      hasAuth: fs.existsSync(this.authDir) && fs.readdirSync(this.authDir).length > 0,
+      hasAuth: this.hasAuth(),
     };
   }
 
-  async connect() {
+  async connect(opts = {}) {
     if (this.status === 'connected') return this.getState();
     if (this.connectingPromise) return this.connectingPromise;
-    this.connectingPromise = this._connect().finally(() => { this.connectingPromise = null; });
+    this.connectingPromise = this._connect(opts).finally(() => { this.connectingPromise = null; });
     return this.connectingPromise;
   }
 
-  async _connect() {
+  // Connect by entering the WhatsApp phone number instead of scanning a QR code.
+  async connectWithPairingCode(phone) {
+    const digits = String(phone || '').replace(/\D/g, '');
+    if (digits.length < 8 || digits.length > 15) {
+      throw new Error('Enter a valid phone number with country code (8-15 digits)');
+    }
+    if (this.status === 'connected' || this.hasAuth()) await this.logout();
+    this.pairingPhone = digits;
+    this.pairingCode = null;
+    this.connectingPromise = this._connect({ pairingPhone: digits }).finally(() => { this.connectingPromise = null; });
+    const state = await this.connectingPromise;
+    if (!this.pairingCode) throw new Error('WhatsApp did not return a pairing code. Try again.');
+    return state;
+  }
+
+  hasAuth() {
+    try { return fs.existsSync(this.authDir) && fs.readdirSync(this.authDir).length > 0; }
+    catch { return false; }
+  }
+
+  async _connect(opts = {}) {
     try {
       this.status = 'connecting';
       this.lastError = null;
       this.qr = null;
       this.qrDataUrl = null;
+      if (!opts.pairingPhone) { this.pairingCode = null; this.pairingPhone = null; }
       fs.mkdirSync(this.authDir, { recursive: true });
       const { state, saveCreds } = await useMultiFileAuthState(this.authDir);
       let version;
@@ -72,9 +96,17 @@ export class WhatsAppGateway {
 
       sock.ev.on('creds.update', saveCreds);
 
+      if (opts.pairingPhone) {
+        await new Promise(r => setTimeout(r, 400));
+        const code = await sock.requestPairingCode(opts.pairingPhone);
+        this.pairingCode = code;
+        this.status = 'qr';
+        this.log(`Pairing code ready: ${code}`);
+      }
+
       sock.ev.on('connection.update', async (update) => {
         const { connection, lastDisconnect, qr } = update;
-        if (qr) {
+        if (qr && !this.pairingPhone) {
           this.qr = qr;
           this.status = 'qr';
           try { this.qrDataUrl = await QRCode.toDataURL(qr, { margin: 1, width: 280 }); } catch {}
@@ -84,6 +116,8 @@ export class WhatsAppGateway {
           this.status = 'connected';
           this.qr = null;
           this.qrDataUrl = null;
+          this.pairingCode = null;
+          this.pairingPhone = null;
           this.user = sock.user || null;
           this.log(`Connected as ${this.user?.id || 'unknown'}`);
         }
@@ -104,7 +138,12 @@ export class WhatsAppGateway {
             this.status = 'disconnected';
             // auto-reconnect for non-logout closes
             this.log('Reconnecting in 3s...');
-            setTimeout(() => { if (this.status !== 'connected') this.connect().catch(()=>{}); }, 3000);
+            setTimeout(() => {
+              if (this.status !== 'connected') {
+                const opts = this.pairingPhone ? { pairingPhone: this.pairingPhone } : {};
+                this.connect(opts).catch(()=>{});
+              }
+            }, 3000);
           }
         }
       });
@@ -127,6 +166,8 @@ export class WhatsAppGateway {
     this.user = null;
     this.qr = null;
     this.qrDataUrl = null;
+    this.pairingCode = null;
+    this.pairingPhone = null;
     this.status = 'disconnected';
     try { fs.rmSync(this.authDir, { recursive: true, force: true }); } catch {}
     this.log('Logged out and auth cleared.');

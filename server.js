@@ -121,6 +121,15 @@ app.post('/prod-api1/wa/gateway/disconnect', auth, async (req, res) => {
   try { const state = await gateway.logout(); res.json(ok(state, 'WhatsApp disconnected. Scan QR again to reconnect.')); }
   catch(e) { res.json(fail(e.message)); }
 });
+app.post('/prod-api1/wa/gateway/pairing-code', auth, async (req, res) => {
+  if (SERVERLESS) return res.json(fail(SERVERLESS_MSG));
+  const phone = String(req.body?.phone || '').replace(/\D/g, '');
+  if (phone.length < 8 || phone.length > 15) return res.json(fail('Enter a valid phone number with country code (8-15 digits)'));
+  try {
+    const state = await gateway.connectWithPairingCode(phone);
+    res.json(ok(state, 'Pairing code ready. Enter it in WhatsApp > Linked Devices > Link via number.'));
+  } catch(e) { res.json(fail(e.message)); }
+});
 app.get('/prod-api1/wa/gateway/groups', auth, async (req, res) => {
   try {
     const groups = await gateway.fetchGroups();

@@ -627,8 +627,13 @@ async function renderWaConnection(page){
           <button class="btn d" onclick="waLogout()">Logout</button>
           <button class="btn s" onclick="waSyncGroups()">Sync Groups</button>
         </div>
+        <div style="margin-top:12px;padding-top:12px;border-top:1px solid #eee;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <input id="pairPhone" placeholder="Phone with country code, e.g. 923001234567" style="flex:1;min-width:240px;padding:10px 12px;border:1px solid #dcdfe6;border-radius:4px" />
+          <button class="btn p" id="waPairBtn" onclick="waPairCode()">Connect by Code</button>
+          <span class="muted" style="font-size:12px">No QR scan needed</span>
+        </div>
         <div class="hint" style="margin-top:14px">
-          <b>How to connect:</b> Save your gateway URL above → click <b>Connect / Show QR</b> → on your phone open WhatsApp → <b>Linked Devices</b> → <b>Link a device</b> → scan the QR.<br/><br/>
+          <b>How to connect:</b> Two ways — (1) click <b>Connect / Show QR</b> and scan the QR with <b>Linked Devices → Link a device</b>, or (2) enter your phone number and click <b>Connect by Code</b>, then in WhatsApp choose <b>Linked Devices → Link a device → Link via number</b> and enter the 8-character code shown here.<br/><br/>
           <b>Number visibility:</b> WhatsApp cannot hide your number (name is shown, number is still visible). Use a dedicated business/virtual number for marketing.<br/><br/>
           <b>Risk note:</b> This uses an unofficial WhatsApp Web gateway (Baileys). Use warm-up, delays, and opt-in contacts only.
         </div>
@@ -693,7 +698,8 @@ async function waRefresh(){
   }
   const qr = document.getElementById('waQrBox');
   if(qr){
-    if(s.qr) qr.innerHTML = `<div style="text-align:center"><img src="${s.qr}" style="width:280px;height:280px;image-rendering:pixelated"/><div class="muted" style="margin-top:8px">Scan this QR with WhatsApp on your phone</div></div>`;
+    if(s.pairingCode) qr.innerHTML = `<div style="text-align:center"><div class="muted" style="margin-bottom:10px">Enter this code in WhatsApp → Linked Devices → Link a device → Link via number</div><div style="font-size:34px;font-weight:700;letter-spacing:6px;color:#303133;background:#f5f7fa;border:1px dashed #dcdfe6;border-radius:8px;padding:24px 12px">${esc(String(s.pairingCode).replace(/(.{4})/g,'$1 ').trim())}</div><div class="muted" style="margin-top:10px">Code expires soon. Click "Connect by Code" again if it stops working.</div></div>`;
+    else if(s.qr) qr.innerHTML = `<div style="text-align:center"><img src="${s.qr}" style="width:280px;height:280px;image-rendering:pixelated"/><div class="muted" style="margin-top:8px">Scan this QR with WhatsApp on your phone</div></div>`;
     else if(s.status==='connected') qr.innerHTML = `<div style="text-align:center;color:#67C23A"><div style="font-size:48px">✅</div><div style="margin-top:8px;font-weight:600">WhatsApp Connected</div><div class="muted" style="margin-top:6px">${esc((s.user?.id||'').split(':')[0] || '')}</div></div>`;
     else if(s.status==='connecting') qr.innerHTML = `<div class="muted">Connecting... please wait</div>`;
     else qr.innerHTML = `<div class="muted">No QR code. Click "Connect / Show QR".</div>`;
@@ -717,6 +723,22 @@ async function waConnect(){
       await waRefresh();
     }, 2000);
   } finally { if(btn){btn.disabled=false; btn.textContent='Connect / Show QR';} }
+}
+async function waPairCode(){
+  const phone = (document.getElementById('pairPhone')?.value || '').replace(/\D/g, '');
+  if (phone.length < 8 || phone.length > 15) { toast('Enter a valid phone number with country code', true); return; }
+  const btn = document.getElementById('waPairBtn'); if(btn){btn.disabled=true; btn.textContent='Requesting...';}
+  try {
+    const d = await api('/prod-api1/wa/gateway/pairing-code', {method:'POST', body:JSON.stringify({phone})});
+    toast(d.msg || (d.code===200 ? 'Pairing code ready' : 'Failed'), d.code!==200);
+    await waRefresh();
+    let tries=0;
+    const t = setInterval(async ()=>{
+      tries++;
+      if(currentPage!=='waConnection' || window.__waStatus==='connected' || tries>90){ clearInterval(t); return; }
+      await waRefresh();
+    }, 2000);
+  } finally { if(btn){btn.disabled=false; btn.textContent='Connect by Code';} }
 }
 async function waLogout(){
   if(!confirm('Logout WhatsApp and clear local session? You will need to scan QR again.')) return;
