@@ -207,8 +207,15 @@
 
 <script>
 const API = '';
+const DEFAULT_GATEWAY = 'https://129-203-1-214.sslip.io';
 let token = localStorage.getItem('rk_token') || '';
-let gatewayBase = (localStorage.getItem('rk_gateway') ?? 'https://129-203-1-214.sslip.io').replace(/\/+$/, '');
+// Migrate any old temporary tunnel URL saved in the browser to the always-on Oracle gateway.
+let savedGateway = localStorage.getItem('rk_gateway');
+if (savedGateway && /loca\.lt|trycloudflare|ngrok|localhost:3210/i.test(savedGateway)) {
+  savedGateway = DEFAULT_GATEWAY;
+  localStorage.setItem('rk_gateway', savedGateway);
+}
+let gatewayBase = (savedGateway ?? DEFAULT_GATEWAY).replace(/\/+$/, '');
 let currentCaptchaUuid = '';
 let currentPage = 'dashboard';
 
